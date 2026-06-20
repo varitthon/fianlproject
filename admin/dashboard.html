@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Admin Dashboard</title>
+  <link rel="stylesheet" href="../styles/style.css" />
+  <style>
+    body { font-family: Arial, sans-serif; padding: 24px; max-width: 900px; margin: auto; background-color: #F8F5E4; }
+    header { display:flex; justify-content:space-between; align-items:center; margin-bottom:18px; }
+    .card { border:1px solid #ddd; padding:16px; border-radius:8px; margin-bottom:12px; background:#fff; box-shadow: 0 4px 12px rgba(0,0,0,0.07); }
+    .actions { display:flex; gap:8px; flex-wrap:wrap; }
+    .btn { padding:10px 14px; border:none; border-radius:6px; cursor:pointer; }
+    .btn-primary { background:#539165; color:#fff; transition: background 0.3s; }
+    .btn-primary:hover { background:#F7C04A; }
+    .btn-ghost { background:#f2f2f2; }
+    #adminInfo { font-size:0.9rem; color:#444; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <div>
+      <h1>Admin Dashboard</h1>
+      <div id="adminInfo">กำลังโหลดข้อมูลผู้ดูแล…</div>
+    </div>
+    <div>
+      <button id="logoutBtn" class="btn btn-ghost">ออกจากระบบ</button>
+    </div>
+  </header>
+
+  <section class="card">
+    <h3>จัดการข้อมูลหลักสูตร</h3>
+    <p>เพิ่ม / แก้ไข / ลบหลักสูตรที่ผู้ใช้จะเลือกได้</p>
+    <div class="actions">
+      <a href="courses.html"><button class="btn btn-primary">จัดการหลักสูตร</button></a>
+      <a href="addCourse.html"><button class="btn">เพิ่มหลักสูตรใหม่</button></a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h3>จัดการเกณฑ์ (Criteria)</h3>
+    <p>ตั้งค่าเกณฑ์ที่ใช้ใน AHP เช่น ความถนัด, โอกาสงาน, ค่าใช้จ่าย ฯลฯ</p>
+    <div class="actions">
+      <a href="criteria.html"><button class="btn btn-primary">จัดการเกณฑ์</button></a>
+      <a href="addCriteria.html"><button class="btn">เพิ่มเกณฑ์ใหม่</button></a>
+    </div>
+  </section>
+
+  <!-- Firebase SDK v8 -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+  <script src="../js/firebase.js"></script>
+
+  <script>
+    auth.onAuthStateChanged(user => {
+      if (!user) {
+        window.location.href = "login.html";
+        return;
+      }
+      document.getElementById('adminInfo').textContent = 'เข้าสู่ระบบด้วย: ' + (user.email || '');
+    });
+
+    document.getElementById('logoutBtn').addEventListener('click', () => {
+      auth.signOut().then(() => {
+        window.location.href = "login.html";
+      }).catch(err => {
+        alert('มีปัญหาในการออกจากระบบ: ' + err.message);
+      });
+    });
+  </script>
+
+</body>
+</html>

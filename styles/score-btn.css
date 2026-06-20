@@ -1,0 +1,27 @@
+.score-row{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;}
+
+    .score-btn { width:36px; 
+    height:36px;
+    border-radius:50%; 
+    display:flex; 
+    align-items:center; 
+    justify-content:center; 
+    border:3px solid #539165; 
+    color: #539165;
+    cursor:pointer; 
+    background:#fff;
+    transition: all 0.5s;
+    -webkit-transition: all 0.5s; }
+
+    .score-btn.active { 
+    background:#f6d58d; 
+    color:#fff; 
+    border-color:#F7C04A; }
+
+.score-btn:hover { 
+    color: #F7C04A;
+    border-color:#F7C04A;
+    transform: scale(1.2); }

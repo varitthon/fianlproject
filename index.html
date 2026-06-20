@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>เลือกหลักสูตร</title>
+    <link rel="stylesheet" href="styles/style.css">
+</head>
+
+<style>
+    body { background-color: #F8F5E4;font-family: Arial; margin: 0;padding-top: 80px; }
+    .content {font-family: Arial; padding: 20px; max-width: 900px; margin: auto;}
+
+    .box {
+        background-image: url('photo/PP.jpg');
+        border-radius: 100px;
+        padding: 20px;
+        margin-bottom: 25px;
+        background: #539165;
+    }
+    
+    .section-box {
+        border: 0px solid #539165;
+        border-radius: 10px;
+        padding: 20px;
+        margin-bottom: 25px;
+        background: #fff;
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+    }
+
+    h2 { margin-bottom: 8px; }
+
+    select {
+        width: 100%;
+        padding: 10px;
+        border-radius: 8px;
+        border: 1px solid #aaa;
+        font-size: 1rem;
+    }
+
+    .selected-list {
+        margin-top: 12px;
+        border: 1px solid #ddd;
+        border-radius: 8px;
+        padding: 10px;
+        background: #fafafa;
+    }
+
+    .item {
+        padding: 6px 10px;
+        border-bottom: 1px solid #eee;
+        display: flex;
+        justify-content: space-between;
+    }
+
+    .item button {
+        background: #d9534f;
+        border: none;
+        padding: 4px 10px;
+        color: white;
+        border-radius: 5px;
+        cursor: pointer;
+    }
+
+    .btn-next {
+        background: #539165;
+        color: white;
+        padding: 12px 30px;
+        border-radius: 250px;
+        border: none;
+        float: right;
+        font-size: 1.1rem;
+        cursor: pointer;
+        max-width: 900px; margin: auto;
+        transition: all 0.5s;
+        -webkit-transition: all 0.5s;
+    }
+    .btn-next:hover { background-color: #F7C04A; transform: scale(1.1); }
+    .btn-next:active { transform: translateY(0); }
+
+    .btn-next:disabled {
+        background: #bbb;
+        cursor: not-allowed;
+    }
+
+    h1 {color: #e3e3e3;}
+</style>
+
+<body>
+
+    <nav class="navbar">
+        <a class="logo-container">
+            <img src="photo/logo_pim.png" alt="Logo" class="logo-image">
+        </a>
+        <div class="menu-container">
+            <button onclick="toggleMenu()" class="hamburger-btn">&#9776;</button>
+            <div id="myDropdown" class="dropdown-content">
+                <!-- BUG FIX: เปลี่ยน "home page.html" เป็น "home_page.html" ทุกไฟล์ -->
+                <a href="home_page.html">หน้าแรก</a>
+                <hr style="margin:0; border:0; border-top:0px solid #eee;">
+                <a href="admin/login.html" class="admin-link">Admin</a>
+            </div>
+        </div>
+    </nav>
+
+
+<nav class="content">  
+    <div class="box">
+        <h1>เลือกหลักสูตรใน PIM </h1>
+    </div>
+
+<!-- =============== เลือกหลักสูตร =============== -->
+<div class="section-box">
+    <h2>หลักสูตร :</h2>
+
+    <select id="courseSelect">
+        <option value="">-- เลือกหลักสูตร --</option>
+    </select>
+
+    <div class="selected-list" id="courseList"></div>
+</div>
+
+<!-- =============== เลือกเกณฑ์ =============== -->
+<div class="section-box">
+    <h2>เกณฑ์ :</h2>
+
+    <select id="criteriaSelect">
+        <option value="">-- เลือกเกณฑ์ --</option>
+    </select>
+
+    <div class="selected-list" id="criteriaList"></div>
+</div>
+
+<!-- BUG FIX: เพิ่ม hint บอกผู้ใช้ว่าต้องเลือกขั้นต่ำเท่าไร -->
+<p style="color:#666; font-size:0.9rem; margin-bottom:8px;">* ต้องเลือกหลักสูตรอย่างน้อย 3 รายการ และเกณฑ์อย่างน้อย 2 รายการ</p>
+
+<button id="nextBtn" class="btn-next" disabled>ถัดไป</button>
+
+
+<!-- Firebase -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+<script src="js/firebase.js"></script>
+
+<script>
+
+const courseSelect = document.getElementById("courseSelect");
+const criteriaSelect = document.getElementById("criteriaSelect");
+const courseList = document.getElementById("courseList");
+const criteriaList = document.getElementById("criteriaList");
+const nextBtn = document.getElementById("nextBtn");
+
+let selectedCourses = [];
+let selectedCriteria = [];
+
+/* โหลดหลักสูตร */
+db.ref("courses").on("value", snap => {
+    courseSelect.innerHTML = `<option value="">-- เลือกหลักสูตร --</option>`;
+    snap.forEach(c => {
+        courseSelect.innerHTML += `<option value="${c.key}">${c.val().name}</option>`;
+    });
+});
+
+/* โหลดเกณฑ์ */
+db.ref("criteria").on("value", snap => {
+    criteriaSelect.innerHTML = `<option value="">-- เลือกเกณฑ์ --</option>`;
+    snap.forEach(c => {
+        criteriaSelect.innerHTML += `<option value="${c.key}">${c.val().name}</option>`;
+    });
+});
+
+/* เพิ่มหลักสูตร */
+courseSelect.addEventListener("change", () => {
+    const id = courseSelect.value;
+    if (!id || selectedCourses.includes(id)) return;
+    selectedCourses.push(id);
+    renderCourseList();
+    updateNextBtn();
+    // BUG FIX: reset dropdown หลังเลือก
+    courseSelect.value = "";
+});
+
+/* เพิ่มเกณฑ์ */
+criteriaSelect.addEventListener("change", () => {
+    const id = criteriaSelect.value;
+    if (!id || selectedCriteria.includes(id)) return;
+    selectedCriteria.push(id);
+    renderCriteriaList();
+    updateNextBtn();
+    // BUG FIX: reset dropdown หลังเลือก
+    criteriaSelect.value = "";
+});
+
+/* แสดงรายการหลักสูตร */
+function renderCourseList() {
+    courseList.innerHTML = "";
+    // BUG FIX: ใช้ Promise.all แทนการต่อ innerHTML ทีละตัว (ป้องกัน race condition)
+    const promises = selectedCourses.map(id =>
+        db.ref("courses/" + id).once("value").then(snap => ({ id, name: snap.val()?.name || id }))
+    );
+    Promise.all(promises).then(items => {
+        courseList.innerHTML = "";
+        items.forEach(({ id, name }) => {
+            const div = document.createElement("div");
+            div.className = "item";
+            div.innerHTML = `<span>${name}</span><button onclick="removeCourse('${id}')">ลบ</button>`;
+            courseList.appendChild(div);
+        });
+    });
+}
+
+/* แสดงรายการเกณฑ์ */
+function renderCriteriaList() {
+    criteriaList.innerHTML = "";
+    const promises = selectedCriteria.map(id =>
+        db.ref("criteria/" + id).once("value").then(snap => ({ id, name: snap.val()?.name || id }))
+    );
+    Promise.all(promises).then(items => {
+        criteriaList.innerHTML = "";
+        items.forEach(({ id, name }) => {
+            const div = document.createElement("div");
+            div.className = "item";
+            div.innerHTML = `<span>${name}</span><button onclick="removeCriteria('${id}')">ลบ</button>`;
+            criteriaList.appendChild(div);
+        });
+    });
+}
+
+function removeCourse(id) {
+    selectedCourses = selectedCourses.filter(x => x !== id);
+    renderCourseList();
+    updateNextBtn();
+}
+
+function removeCriteria(id) {
+    selectedCriteria = selectedCriteria.filter(x => x !== id);
+    renderCriteriaList();
+    updateNextBtn();
+}
+
+/* BUG FIX: เดิม selectedCriteria.length > 1 ทำให้ต้องเลือก 2+ เกณฑ์
+   แต่ AHP ต้องการ >=2 เกณฑ์จริง ๆ เพราะเปรียบเทียบคู่ไม่ได้ถ้ามีแค่ 1
+   จึงคงไว้ที่ >= 2 แต่แก้ให้ชัดเจนขึ้น */
+function updateNextBtn() {
+    nextBtn.disabled = !(selectedCourses.length >= 3 && selectedCriteria.length >= 2);
+}
+
+nextBtn.addEventListener("click", () => {
+    sessionStorage.setItem("selectedCourses", JSON.stringify(selectedCourses));
+    sessionStorage.setItem("selectedCriteria", JSON.stringify(selectedCriteria));
+    window.location.href = "tutorial.html";
+});
+
+</script>
+<script src="js/navbar.js"></script>
+</nav>
+</body>
+</html>

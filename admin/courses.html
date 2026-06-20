@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>รายการหลักสูตรทั้งหมด</title>
+    <link rel="stylesheet" href="../styles/style.css">
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; max-width: 900px; margin: auto; background-color: #F8F5E4; }
+        h2 { margin-bottom: 10px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 20px; background:#fff; border-radius:8px; overflow:hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.07); }
+        th, td { padding: 10px; border-bottom: 1px solid #ddd; text-align: left; }
+        th { background: #539165; color:#fff; }
+        button { padding: 8px 12px; border: none; border-radius: 6px; cursor: pointer; }
+        .btn-danger { background: #d32f2f; color: white; }
+        .btn-edit { background: #539165; color: white; }
+        .btn-back { background:#555; color:white; }
+        .top-actions { display:flex; gap:8px; margin-bottom:8px; }
+        /* BUG FIX: ป้องกัน XSS - แสดงข้อความ data ผ่าน textContent แทน innerHTML */
+    </style>
+</head>
+<body>
+
+    <h2>รายการหลักสูตรทั้งหมด</h2>
+    <p>หน้านี้ดึงข้อมูลจาก Firebase โดยอัตโนมัติ</p>
+
+    <div class="top-actions">
+        <a href="addCourse.html"><button class="btn-edit">เพิ่มหลักสูตรใหม่</button></a>
+        <a href="dashboard.html"><button class="btn-back">กลับ Dashboard</button></a>
+    </div>
+
+    <table>
+        <thead>
+            <tr>
+                <th>ชื่อหลักสูตร</th>
+                <th>คณะ/หมวดหมู่</th>
+                <th>คำอธิบาย</th>
+                <th>การจัดการ</th>
+            </tr>
+        </thead>
+        <tbody id="courseTable"></tbody>
+    </table>
+
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="../js/firebase.js"></script>
+
+    <script>
+        auth.onAuthStateChanged(user => {
+            if (!user) window.location.href = "login.html";
+        });
+
+        const tbody = document.getElementById("courseTable");
+
+        db.ref("courses").on("value", snapshot => {
+            tbody.innerHTML = "";
+            snapshot.forEach(child => {
+                const data = child.val();
+                const id = child.key;
+
+                const tr = document.createElement("tr");
+
+                // BUG FIX: ใช้ textContent แทน innerHTML เพื่อป้องกัน XSS
+                const tdName = document.createElement("td");
+                tdName.textContent = data.name || "-";
+
+                const tdCat = document.createElement("td");
+                tdCat.textContent = data.category || "-";
+
+                const tdDesc = document.createElement("td");
+                tdDesc.textContent = data.description || "-";
+
+                const tdActions = document.createElement("td");
+                tdActions.style.display = "flex";
+                tdActions.style.gap = "6px";
+
+                const editBtn = document.createElement("button");
+                editBtn.className = "btn-edit";
+                editBtn.textContent = "แก้ไข";
+                editBtn.onclick = () => window.location.href = `editCourse.html?id=${id}`;
+
+                const delBtn = document.createElement("button");
+                delBtn.className = "btn-danger";
+                delBtn.textContent = "ลบ";
+                delBtn.onclick = () => deleteCourse(id, data.name);
+
+                tdActions.appendChild(editBtn);
+                tdActions.appendChild(delBtn);
+
+                tr.appendChild(tdName);
+                tr.appendChild(tdCat);
+                tr.appendChild(tdDesc);
+                tr.appendChild(tdActions);
+                tbody.appendChild(tr);
+            });
+        });
+
+        function deleteCourse(id, name) {
+            if (confirm(`คุณต้องการลบหลักสูตร "${name}" หรือไม่?`)) {
+                db.ref("courses/" + id).remove()
+                    .catch(err => alert("ลบไม่สำเร็จ: " + err.message));
+            }
+        }
+    </script>
+
+</body>
+</html>

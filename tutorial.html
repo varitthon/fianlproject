@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>วิธีให้คะแนนแบบ AHP ไม่ให้ CR เกิน</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles/style.css">
+<style>
+
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  background-color: #F8F5E4;
+  font-family: 'Sarabun', Arial, sans-serif;
+  margin: 0;
+  padding-top: 80px;
+  min-height: 100vh;
+}
+
+.content {
+  padding: 32px 20px 60px;
+  max-width: 860px;
+  margin: auto;
+}
+
+.page-header { margin-bottom: 28px; }
+.page-header h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1a3c28;
+  margin: 0 0 6px;
+}
+.page-header p {
+  color: #6b7280;
+  font-size: 0.92rem;
+  margin: 0;
+  line-height: 1.7;
+}
+
+.section-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px;
+  margin-bottom: 20px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  border: 1.5px solid #f0f0e8;
+}
+
+.section-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #ecfdf5;
+  border: 1px solid #6ee7b7;
+  border-radius: 99px;
+  padding: 5px 14px;
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: #059669;
+  margin-bottom: 14px;
+}
+
+.section-title {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: #1a3c28;
+  margin: 0 0 10px;
+}
+
+.section-text {
+  font-size: 0.92rem;
+  color: #4b5563;
+  line-height: 1.75;
+  margin: 0 0 14px;
+}
+.section-text:last-child { margin-bottom: 0; }
+
+/* ── Scale visual demo ── */
+.scale-visual-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin: 18px 0 8px;
+  flex-wrap: nowrap;
+}
+.scale-pill {
+  flex: 1;
+  height: 34px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 700;
+  border-radius: 8px;
+}
+.scale-arrow-row {
+  display: flex;
+  justify-content: space-between;
+  font-size: 0.78rem;
+  color: #6b7280;
+  margin-bottom: 18px;
+}
+.scale-arrow-row .center { color: #059669; font-weight: 700; }
+
+/* ── Example pair card (visual only, non-interactive) ── */
+.demo-pair-card {
+  background: #f9fafb;
+  border: 1.5px solid #e5e7eb;
+  border-radius: 12px;
+  padding: 18px 20px;
+  margin-bottom: 14px;
+}
+.demo-names-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 14px;
+}
+.demo-name-left  { text-align: right; font-weight: 700; font-size: 0.88rem; color: #1d4ed8; }
+.demo-name-right { text-align: left;  font-weight: 700; font-size: 0.88rem; color: #1d4ed8; }
+.demo-vs {
+  text-align: center; font-size: 0.72rem; color: #9ca3af;
+  background: #fff; border-radius: 99px; padding: 3px 10px; border: 1px solid #e5e7eb;
+  white-space: nowrap;
+}
+
+.demo-scale-row {
+  display: grid;
+  grid-template-columns: repeat(17, 1fr);
+  gap: 3px;
+}
+.demo-btn {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.68rem;
+  font-weight: 600;
+  border: 2px solid #d1d5db;
+  background: #fff;
+  color: #6b7280;
+}
+.demo-btn.left  { border-color:#bfdbfe; color:#3b82f6; background:#eff6ff; }
+.demo-btn.right { border-color:#bfdbfe; color:#3b82f6; background:#eff6ff; }
+.demo-btn.center{ border-color:#6ee7b7; color:#059669; background:#ecfdf5; }
+.demo-btn.selected {
+  background:#2563eb; border-color:#2563eb; color:#fff;
+  box-shadow: 0 2px 8px rgba(37,99,235,0.4);
+  transform: scale(1.18);
+}
+.demo-btn.selected.center {
+  background:#059669; border-color:#059669; color:#fff;
+  box-shadow: 0 2px 8px rgba(5,150,105,0.4);
+}
+
+.demo-caption {
+  text-align: center;
+  font-size: 0.8rem;
+  color: #6b7280;
+  margin-top: 10px;
+  font-style: italic;
+}
+
+/* ── Comparison: good vs bad ── */
+.compare-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+  margin-top: 16px;
+}
+@media (max-width: 640px) {
+  .compare-grid { grid-template-columns: 1fr; }
+}
+.compare-box {
+  border-radius: 12px;
+  padding: 16px 18px;
+  border: 1.5px solid;
+}
+.compare-bad  { background: #fef2f2; border-color: #fecaca; }
+.compare-good { background: #ecfdf5; border-color: #6ee7b7; }
+.compare-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  margin-bottom: 10px;
+}
+.compare-bad .compare-head  { color: #dc2626; }
+.compare-good .compare-head { color: #059669; }
+.compare-icon {
+  width: 22px; height: 22px;
+  border-radius: 50%;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 0.8rem; font-weight: 700; color: #fff;
+  flex-shrink: 0;
+}
+.compare-bad .compare-icon  { background: #dc2626; }
+.compare-good .compare-icon { background: #059669; }
+
+.chain-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 0.78rem;
+  margin-bottom: 8px;
+}
+.chain-node {
+  padding: 3px 9px;
+  border-radius: 6px;
+  font-weight: 600;
+  font-size: 0.75rem;
+}
+.compare-bad .chain-node  { background: #fecaca; color: #7f1d1d; }
+.compare-good .chain-node { background: #a7f3d0; color: #064e3b; }
+.chain-label { color: inherit; font-size: 0.72rem; opacity: 0.8; }
+
+.compare-note {
+  font-size: 0.8rem;
+  line-height: 1.6;
+  margin-top: 10px;
+}
+.compare-bad .compare-note  { color: #991b1b; }
+.compare-good .compare-note { color: #065f46; }
+
+/* ── Tips list ── */
+.tip-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.tip-list li {
+  display: flex;
+  gap: 12px;
+  padding: 12px 0;
+  border-top: 1px solid #f0f0e8;
+  font-size: 0.88rem;
+  color: #4b5563;
+  line-height: 1.65;
+}
+.tip-list li:first-child { border-top: none; padding-top: 0; }
+.tip-num {
+  width: 24px; height: 24px;
+  border-radius: 50%;
+  background: #ecfdf5;
+  color: #059669;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: flex; align-items: center; justify-content: center;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+
+/* ── CTA buttons ── */
+.cta-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 28px;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+.btn {
+  padding: 11px 24px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  font-family: 'Sarabun', Arial, sans-serif;
+  font-size: 0.92rem;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+.btn-ghost {
+  background: #fff;
+  color: #6b7280;
+  border: 1.5px solid #d1d5db;
+}
+.btn-ghost:hover { background: #f3f4f6; color: #374151; }
+.btn-primary {
+  background: #539165;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(83,145,101,0.3);
+}
+.btn-primary:hover { background: #3d7050; transform: translateY(-1px); }
+
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="logo-container">
+    <img src="photo/logo_pim.png" alt="Logo" class="logo-image">
+  </a>
+  <div class="menu-container">
+    <button onclick="toggleMenu()" class="hamburger-btn">&#9776;</button>
+    <div id="myDropdown" class="dropdown-content">
+      <a href="home_page.html">หน้าแรก</a>
+      <hr style="margin:0; border:0; border-top:0px solid #eee;">
+      <a href="admin/login.html" class="admin-link">Admin</a>
+    </div>
+  </div>
+</nav>
+
+<div class="content">
+
+  <div class="page-header">
+    <h1>วิธีให้คะแนนเปรียบเทียบไม่ให้ CR เกิน 0.1</h1>
+    <p>ก่อนเริ่มทำแบบประเมินจริง ลองดูตัวอย่างวิธีให้คะแนนที่สอดคล้องกัน เพื่อให้ผ่าน CR ได้ในครั้งเดียว — หรือจะข้ามไปทำเลยก็ได้</p>
+  </div>
+
+  <!-- ── Section 1: scale explanation ── -->
+  <div class="section-card">
+    <span class="section-label">① เข้าใจ scale ก่อน</span>
+    <h2 class="section-title">สเกล 1–9 หมายความว่าอะไร</h2>
+    <p class="section-text">ทุกครั้งที่เปรียบเทียบ 2 รายการ คุณจะเลือกว่า "ฝั่งซ้ายสำคัญกว่า" หรือ "ฝั่งขวาสำคัญกว่า" และมากแค่ไหน ตัวเลขที่ใกล้ 1 (ตรงกลาง) แปลว่าสำคัญพอ ๆ กัน ตัวเลขที่ใกล้ 9 (ริมสุด) แปลว่าสำคัญกว่ามากแบบชัดเจน</p>
+
+    <div class="scale-visual-row">
+      <div class="scale-pill" style="background:#2563eb;color:#fff">9</div>
+      <div class="scale-pill" style="background:#60a5fa;color:#fff">7</div>
+      <div class="scale-pill" style="background:#93c5fd;color:#1e3a8a">5</div>
+      <div class="scale-pill" style="background:#bfdbfe;color:#1e3a8a">3</div>
+      <div class="scale-pill" style="background:#a7f3d0;color:#064e3b">1</div>
+      <div class="scale-pill" style="background:#bfdbfe;color:#1e3a8a">3</div>
+      <div class="scale-pill" style="background:#93c5fd;color:#1e3a8a">5</div>
+      <div class="scale-pill" style="background:#60a5fa;color:#fff">7</div>
+      <div class="scale-pill" style="background:#2563eb;color:#fff">9</div>
+    </div>
+    <div class="scale-arrow-row">
+      <span>← ซ้ายสำคัญกว่ามาก</span>
+      <span class="center">เท่ากัน</span>
+      <span>ขวาสำคัญกว่ามาก →</span>
+    </div>
+  </div>
+
+  <!-- ── Section 2: example of correct input ── -->
+  <div class="section-card">
+    <span class="section-label">② ตัวอย่างการกรอกที่ถูกต้อง</span>
+    <h2 class="section-title">เปรียบเทียบ 3 หลักสูตรตัวอย่าง</h2>
+    <p class="section-text">ลองดูตัวอย่างนี้ — สมมติเปรียบเทียบ <strong>หลักสูตร A, B, C</strong> โดยคิดไว้ในใจก่อนว่า A สำคัญที่สุด รองลงมาคือ B แล้ว C สำคัญน้อยที่สุด แล้วกรอกคะแนนให้สอดคล้องกับลำดับนี้ทุกคู่</p>
+
+    <div class="demo-pair-card">
+      <div class="demo-names-row">
+        <div class="demo-name-left">หลักสูตร A</div>
+        <div class="demo-vs">สำคัญกว่า</div>
+        <div class="demo-name-right">หลักสูตร B</div>
+      </div>
+      <div class="demo-scale-row">
+        <div class="demo-btn left">9</div><div class="demo-btn left">8</div><div class="demo-btn left">7</div><div class="demo-btn left">6</div>
+        <div class="demo-btn left selected">5</div>
+        <div class="demo-btn left">4</div><div class="demo-btn left">3</div><div class="demo-btn left">2</div>
+        <div class="demo-btn center">1</div>
+        <div class="demo-btn right">2</div><div class="demo-btn right">3</div><div class="demo-btn right">4</div>
+        <div class="demo-btn right">5</div><div class="demo-btn right">6</div><div class="demo-btn right">7</div><div class="demo-btn right">8</div><div class="demo-btn right">9</div>
+      </div>
+      <p class="demo-caption">A สำคัญกว่า B ระดับ 5 (สำคัญกว่าค่อนข้างมาก)</p>
+    </div>
+
+    <div class="demo-pair-card">
+      <div class="demo-names-row">
+        <div class="demo-name-left">หลักสูตร A</div>
+        <div class="demo-vs">สำคัญกว่า</div>
+        <div class="demo-name-right">หลักสูตร C</div>
+      </div>
+      <div class="demo-scale-row">
+        <div class="demo-btn left">9</div><div class="demo-btn left">8</div>
+        <div class="demo-btn left selected">7</div>
+        <div class="demo-btn left">6</div><div class="demo-btn left">5</div><div class="demo-btn left">4</div><div class="demo-btn left">3</div><div class="demo-btn left">2</div>
+        <div class="demo-btn center">1</div>
+        <div class="demo-btn right">2</div><div class="demo-btn right">3</div><div class="demo-btn right">4</div>
+        <div class="demo-btn right">5</div><div class="demo-btn right">6</div><div class="demo-btn right">7</div><div class="demo-btn right">8</div><div class="demo-btn right">9</div>
+      </div>
+      <p class="demo-caption">A สำคัญกว่า C ระดับ 7 — สอดคล้องกับ 5 × 3 ≈ 7 (ไม่ใช่ 9 ที่มากเกินไป)</p>
+    </div>
+
+    <div class="demo-pair-card">
+      <div class="demo-names-row">
+        <div class="demo-name-left">หลักสูตร B</div>
+        <div class="demo-vs">สำคัญกว่า</div>
+        <div class="demo-name-right">หลักสูตร C</div>
+      </div>
+      <div class="demo-scale-row">
+        <div class="demo-btn left">9</div><div class="demo-btn left">8</div><div class="demo-btn left">7</div><div class="demo-btn left">6</div>
+        <div class="demo-btn left">5</div><div class="demo-btn left">4</div>
+        <div class="demo-btn left selected">3</div>
+        <div class="demo-btn left">2</div>
+        <div class="demo-btn center">1</div>
+        <div class="demo-btn right">2</div><div class="demo-btn right">3</div><div class="demo-btn right">4</div>
+        <div class="demo-btn right">5</div><div class="demo-btn right">6</div><div class="demo-btn right">7</div><div class="demo-btn right">8</div><div class="demo-btn right">9</div>
+      </div>
+      <p class="demo-caption">B สำคัญกว่า C ระดับ 3 (สำคัญกว่าเล็กน้อย)</p>
+    </div>
+
+    <p class="section-text" style="margin-top:4px">
+      <strong>หลักการ:</strong> ระบบจะแสดงคู่ตามลำดับ A-B, A-C, B-C เสมอ (เรียงตามลำดับที่คุณเลือกไว้ในหน้าแรก) ไม่ใช่เรียงตามคู่ที่ใกล้กันก่อน — ดังนั้นถ้า A สำคัญกว่า B ระดับ 5 และ A สำคัญกว่า C ระดับ 7 แล้ว ตอนเจอคู่ B-C ควรตอบให้สอดคล้องว่า B สำคัญกว่า C ด้วย (แต่ระดับน้อยกว่า A-C) ไม่ใช่ตอบสลับทิศทาง
+    </p>
+  </div>
+
+  
+
+  <!-- ── Section 3: bad vs good comparison ── -->
+  <div class="section-card">
+    <span class="section-label">③ ตัวอย่างที่ทำให้ CR เกิน</span>
+    <h2 class="section-title">คำตอบขัดแย้งกันเอง vs สอดคล้องกัน</h2>
+
+    <div class="compare-grid">
+      <div class="compare-box compare-bad">
+        <div class="compare-head"><span class="compare-icon">✕</span> ขัดแย้งกัน (CR สูง)</div>
+        <div class="chain-row">
+          <span class="chain-node">A</span><span class="chain-label">7→ สำคัญกว่า</span><span class="chain-node">B</span>
+        </div>
+        <div class="chain-row">
+          <span class="chain-node">A</span><span class="chain-label">3→ สำคัญกว่า</span><span class="chain-node">C</span>
+        </div>
+        <div class="chain-row">
+          <span class="chain-node">C</span><span class="chain-label">8→ สำคัญกว่า</span><span class="chain-node">B</span>
+        </div>
+        <p class="compare-note">A ชนะ B มาก (7) แต่ A ชนะ C แค่นิดเดียว (3) แล้ว C กลับชนะ B หนักมาก (8) — ตัวเลขไม่ได้สัดส่วนกัน เป็นความขัดแย้งซ่อนอยู่ในตัวเลข</p>
+      </div>
+
+      <div class="compare-box compare-good">
+        <div class="compare-head"><span class="compare-icon">✓</span> สอดคล้องกัน (CR ต่ำ)</div>
+        <div class="chain-row">
+          <span class="chain-node">A</span><span class="chain-label">5→ สำคัญกว่า</span><span class="chain-node">B</span>
+        </div>
+        <div class="chain-row">
+          <span class="chain-node">A</span><span class="chain-label">7→ สำคัญกว่า</span><span class="chain-node">C</span>
+        </div>
+        <div class="chain-row">
+          <span class="chain-node">B</span><span class="chain-label">3→ สำคัญกว่า</span><span class="chain-node">C</span>
+        </div>
+        <p class="compare-note">ทุกคู่ชี้ไปทิศทางเดียวกัน A &gt; B &gt; C และตัวเลขเป็นสัดส่วนกัน (A&gt;C มากกว่า A&gt;B เพราะ C อยู่ปลายสุด) — ไม่มีการขัดแย้ง</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Section 4: tips ── -->
+  <div class="section-card">
+    <span class="section-label">④ เทคนิคทำให้ผ่านง่ายขึ้น</span>
+    <h2 class="section-title">สรุปก่อนเริ่มกรอกจริง</h2>
+    <ul class="tip-list">
+      <li><span class="tip-num">1</span><span>คิดลำดับความสำคัญในใจก่อนกรอก เช่น "อันนี้สำคัญสุด รองลงมา น้อยสุด" แล้วกรอกให้ตรงกับลำดับนั้นทุกคู่</span></li>
+      <li><span class="tip-num">2</span><span>หลีกเลี่ยงการให้คะแนนสุดขั้ว (9) พร้อมกันหลายคู่ที่ไม่สัมพันธ์กัน ยิ่งค่าสูงยิ่งต้องสอดคล้องกันมาก</span></li>
+      <li><span class="tip-num">3</span><span>ถ้าไม่แน่ใจว่าต่างกันแค่ไหน ให้ใช้ค่ากลาง ๆ (2-5) ไปก่อน ค่ากลางทำให้ CR ต่ำกว่าค่าสุดขั้วเสมอ</span></li>
+      <li><span class="tip-num">4</span><span>ถ้าระบบแจ้งว่า CR เกิน ลองมองหาคู่ที่ "รู้สึกขัดใจที่สุด" แล้วลดความสุดขั้วของคู่นั้นลงก่อน</span></li>
+    </ul>
+  </div>
+
+  <div class="cta-row">
+    <button id="skipBtn" class="btn btn-ghost">ข้ามไปทำแบบประเมินจริง →</button>
+    <button id="startBtn" class="btn btn-primary">เข้าใจแล้ว เริ่มทำแบบประเมิน →</button>
+  </div>
+
+</div>
+
+<script>
+function goToAssessment() {
+  window.location.href = "pairwiseCourses.html";
+}
+document.getElementById("skipBtn").addEventListener("click", goToAssessment);
+document.getElementById("startBtn").addEventListener("click", goToAssessment);
+</script>
+
+<script src="js/navbar.js"></script>
+</body>
+</html>

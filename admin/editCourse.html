@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>แก้ไขหลักสูตร</title>
+    <link rel="stylesheet" href="../styles/style.css">
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: auto; background-color: #F8F5E4; }
+        .form-box { border: 1px solid #ddd; padding: 20px; border-radius: 10px; background:#fff; box-shadow: 0 4px 12px rgba(0,0,0,0.07); }
+        label { display:block; margin-bottom:4px; font-weight:600; color:#444; }
+        input, textarea {
+            width: 100%; padding: 10px; margin-bottom: 14px;
+            border: 1px solid #bbb; border-radius: 6px;
+            box-sizing: border-box; font-size:1rem;
+        }
+        button { padding: 10px 14px; border: none; border-radius: 6px; cursor: pointer; }
+        .btn-primary { background: #539165; color: white; transition: background 0.3s; }
+        .btn-primary:hover { background: #F7C04A; }
+        .btn-ghost { background: #eee; }
+    </style>
+</head>
+<body>
+
+    <h2>แก้ไขหลักสูตร</h2>
+
+    <div class="form-box">
+        <label>ชื่อหลักสูตร <span style="color:red">*</span></label>
+        <input type="text" id="courseName">
+
+        <label>คณะ / หมวดหมู่ <span style="color:red">*</span></label>
+        <input type="text" id="courseCategory">
+
+        <label>คำอธิบายหลักสูตร</label>
+        <textarea id="courseDesc" rows="4"></textarea>
+
+        <div style="display:flex;gap:8px;">
+            <button id="updateBtn" class="btn-primary">บันทึกการแก้ไข</button>
+            <a href="courses.html"><button type="button" class="btn-ghost">กลับหน้าเดิม</button></a>
+        </div>
+
+        <p id="status" style="margin-top: 12px;"></p>
+    </div>
+
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="../js/firebase.js"></script>
+
+    <script>
+        auth.onAuthStateChanged(user => {
+            if (!user) window.location.href = "login.html";
+        });
+
+        const params = new URLSearchParams(window.location.search);
+        const courseId = params.get("id");
+
+        // BUG FIX: ถ้าไม่มี ID ควร redirect ทันที ไม่ใช่แค่ alert แล้วโค้ดยังทำงานต่อ
+        if (!courseId) {
+            alert("ไม่พบ ID ของหลักสูตร");
+            window.location.href = "courses.html";
+        } else {
+            const courseRef = db.ref("courses/" + courseId);
+
+            courseRef.once("value").then(snapshot => {
+                // BUG FIX: ถ้าข้อมูลไม่มีใน DB ควร redirect แทนการ crash
+                if (!snapshot.exists()) {
+                    alert("ไม่พบหลักสูตรนี้ในระบบ");
+                    window.location.href = "courses.html";
+                    return;
+                }
+                const data = snapshot.val();
+                document.getElementById("courseName").value = data.name || "";
+                document.getElementById("courseCategory").value = data.category || "";
+                document.getElementById("courseDesc").value = data.description || "";
+            });
+
+            document.getElementById("updateBtn").addEventListener("click", function() {
+                const name = document.getElementById("courseName").value.trim();
+                const cat = document.getElementById("courseCategory").value.trim();
+                const desc = document.getElementById("courseDesc").value.trim();
+                const status = document.getElementById("status");
+
+                if (name === "" || cat === "") {
+                    status.style.color = "red";
+                    status.textContent = "ชื่อหลักสูตรและหมวดหมู่ต้องไม่ว่าง";
+                    return;
+                }
+
+                // BUG FIX: disable ปุ่มระหว่าง update ป้องกันกดซ้ำ
+                this.disabled = true;
+                this.textContent = "กำลังบันทึก...";
+
+                courseRef.update({ name, category: cat, description: desc })
+                    .then(() => {
+                        status.style.color = "green";
+                        status.textContent = "อัปเดตสำเร็จ!";
+                        setTimeout(() => window.location.href = "courses.html", 700);
+                    })
+                    .catch(err => {
+                        status.style.color = "red";
+                        status.textContent = "เกิดข้อผิดพลาด: " + err.message;
+                        this.disabled = false;
+                        this.textContent = "บันทึกการแก้ไข";
+                    });
+            });
+        }
+    </script>
+
+</body>
+</html>

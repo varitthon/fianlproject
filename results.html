@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ผลการคำนวณ AHP</title>
+<link rel="stylesheet" href="styles/style.css">
+<style>
+    body { background-color: #F8F5E4;font-family: Arial; margin: 0;padding-top: 80px; }
+    .content {font-family: Arial; padding: 20px; max-width: 900px; margin: auto;}
+    h1 { margin-bottom: 6px; }
+    .muted { color: #666; margin-bottom: 16px; }
+    .result-card {
+        border: 0px solid #ddd;
+        border-radius: 10px;
+        padding: 16px;
+        margin-bottom: 16px;
+        background: #fff;
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+    }
+    .rank { font-size: 1.4rem; font-weight: bold; color: #2b6cff; }
+    .course-name { font-size: 1.2rem; font-weight: bold; }
+    .chart-container {
+        margin-top: 35px;
+        padding: 20px;
+        background: #fff;
+        border-radius: 12px;
+        border: 0px solid #ddd;
+        box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+    }
+    canvas { margin-top: 10px; }
+    .btn-home {
+        margin-top: 25px;
+        padding: 12px 24px;
+        border: none;
+        background: #539165;
+        color: white;
+        border-radius: 8px;
+        cursor: pointer;
+        font-size: 1rem;
+        transition: all 0.5s;-webkit-transition: all 0.5s;
+    }
+    .btn-home:hover { background-color: #F7C04A; transform: scale(1.1); }
+    .btn-home:active { transform: translateY(0); }
+</style>
+</head>
+<body>
+
+    <nav class="navbar">
+        <a class="logo-container">
+            <img src="photo/logo_pim.png" alt="Logo" class="logo-image">
+        </a>
+        <div class="menu-container">
+            <button onclick="toggleMenu()" class="hamburger-btn">&#9776;</button>
+            <div id="myDropdown" class="dropdown-content">
+                <a href="home_page.html">หน้าแรก</a>
+                <hr style="margin:0; border:0; border-top:0px solid #eee;">
+                <a href="admin/login.html" class="admin-link">Admin</a>
+            </div>
+        </div>
+    </nav>
+
+<nav class="content">
+
+<h1>ผลลัพธ์ AHP (Top 3)</h1>
+<p class="muted">แสดงเฉพาะ 3 อันดับแรกเท่านั้น</p>
+
+<div id="results"></div>
+
+<div class="chart-container">
+    <h2>กราฟคะแนนรวมของหลักสูตร</h2>
+    <canvas id="courseChart"></canvas>
+</div>
+
+<div class="chart-container">
+    <h2>กราฟน้ำหนักของเกณฑ์</h2>
+    <canvas id="criteriaChart"></canvas>
+</div>
+
+<div class="chart-container">
+    <h2>การใช้เกณฑ์ของแต่ละหลักสูตร</h2>
+    <canvas id="compareChart"></canvas>
+</div>
+
+<!-- BUG FIX: ปุ่มกลับหน้าแรกควรชี้ไป home_page.html ไม่ใช่ index.html -->
+<button class="btn-home" onclick="window.location.href='home_page.html'">กลับหน้าแรก</button>
+
+<!-- Firebase SDK (v8) -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+<script src="js/firebase.js"></script>
+
+<!-- Chart.js -->
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+<script>
+
+const selectedCourses = JSON.parse(sessionStorage.getItem("selectedCourses") || "[]");
+const selectedCriteria = JSON.parse(sessionStorage.getItem("selectedCriteria") || "[]");
+const courseVectorsByCriteria = JSON.parse(
+    sessionStorage.getItem("coursePriorityVectorsByCriteria") || "{}"
+);
+const criteriaWeights = JSON.parse(
+    sessionStorage.getItem("criteriaPriorityVector") || "[]"
+);
+
+// BUG FIX: ตรวจสอบว่ามีข้อมูลครบก่อนแสดงผล
+if (!selectedCourses.length || !selectedCriteria.length || !criteriaWeights.length) {
+    document.getElementById("results").innerHTML = 
+        `<p style="color:#a00;">ไม่พบข้อมูลการประเมิน กรุณาเริ่มใหม่</p>`;
+}
+
+function loadNames() {
+    const coursePromises = selectedCourses.map(id =>
+        db.ref("courses/" + id).once("value").then(s => ({ id, name: s.val()?.name || id }))
+    );
+    const criteriaPromises = selectedCriteria.map(id =>
+        db.ref("criteria/" + id).once("value").then(s => ({ id, name: s.val()?.name || id }))
+    );
+    return Promise.all([Promise.all(coursePromises), Promise.all(criteriaPromises)]);
+}
+
+function computeAHP(courseInfo, criteriaInfo) {
+    const results = [];
+    selectedCourses.forEach((courseId, courseIndex) => {
+        let finalScore = 0;
+        selectedCriteria.forEach((criteriaId, criteriaIndex) => {
+            const vector = courseVectorsByCriteria[criteriaId] || [];
+            const weight = vector[courseIndex] || 0;
+            const criteriaWeight = criteriaWeights[criteriaIndex] || 0;
+            finalScore += weight * criteriaWeight;
+        });
+        results.push({
+            id: courseId,
+            name: courseInfo.find(c => c.id === courseId)?.name || courseId,
+            score: finalScore
+        });
+    });
+    return results.sort((a, b) => b.score - a.score);
+}
+
+function renderTop3(results) {
+    const box = document.getElementById("results");
+    box.innerHTML = "";
+    // BUG FIX: slice ให้ไม่เกินจำนวนหลักสูตรที่มีจริง (กรณีเลือกน้อยกว่า 3)
+    const top = results.slice(0, Math.min(3, results.length));
+    top.forEach((item, index) => {
+        box.innerHTML += `
+            <div class="result-card">
+                <div class="rank">อันดับ ${index + 1}</div>
+                <div class="course-name">
+                    ${item.name}
+                    <div style="margin-top:8px;color:#555;font-size:0.95rem">
+                        คะแนนรวม: ${item.score.toFixed(4)}
+                    </div>
+                </div>
+            </div>
+        `;
+    });
+}
+
+function drawCharts(results, courseInfo, criteriaInfo) {
+    new Chart(document.getElementById("courseChart"), {
+        type: "bar",
+        data: {
+            labels: results.map(r => r.name),
+            datasets: [{
+                label: "คะแนนรวม",
+                data: results.map(r => r.score),
+                backgroundColor: results.map((_, i) => {
+                    const colors = ["#8ae6ff","#2469ff","#003f88","#00b4d8","#48cae4","#90e0ef","#0077b6","#0096c7"];
+                    return colors[i % colors.length];
+                })
+            }]
+        }
+    });
+
+    new Chart(document.getElementById("criteriaChart"), {
+        type: "bar",
+        data: {
+            labels: criteriaInfo.map(c => c.name),
+            datasets: [{
+                label: "น้ำหนักเกณฑ์",
+                data: criteriaWeights,
+                backgroundColor: ["#ff66c4","#c266ff","#8a66ff","#ff9cee","#d29eff"]
+            }]
+        }
+    });
+}
+
+function drawCompareChart(courseInfo, criteriaInfo) {
+    const datasets = criteriaInfo.map((crit, ci) => {
+        return {
+            label: crit.name,
+            data: selectedCourses.map((courseId, courseIndex) => {
+                const weights = courseVectorsByCriteria[crit.id] || [];
+                // BUG FIX: เดิมใช้ indexOf ซ้ำซ้อน ใช้ courseIndex ที่มีอยู่แล้วได้เลย
+                return weights[courseIndex] || 0;
+            }),
+            backgroundColor: ["#6C5CE7","#74B9FF","#55EFC4","#FAB1A0","#FFEAA7"][ci % 5],
+            borderColor: "#ffffff",
+            borderWidth: 1
+        };
+    });
+
+    new Chart(document.getElementById("compareChart"), {
+        type: "bar",
+        data: {
+            labels: courseInfo.map(c => c.name),
+            datasets: datasets
+        },
+        options: {
+            indexAxis: 'y',
+            responsive: true,
+            plugins: {
+                title: { display: true, text: 'กราฟแสดงการใช้เกณฑ์ของแต่ละหลักสูตร' }
+            },
+            scales: {
+                x: { stacked: true, beginAtZero: true, max: 1 },
+                y: { stacked: true }
+            }
+        }
+    });
+}
+
+loadNames().then(([courseInfo, criteriaInfo]) => {
+    const results = computeAHP(courseInfo, criteriaInfo);
+    renderTop3(results);
+    drawCharts(results, courseInfo, criteriaInfo);
+    drawCompareChart(courseInfo, criteriaInfo);
+});
+
+</script>
+<script src="js/navbar.js"></script>
+</nav>
+
+</body>
+</html>

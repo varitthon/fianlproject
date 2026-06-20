@@ -1,0 +1,863 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>ให้คะแนนหลักสูตรสำหรับแต่ละเกณฑ์ (AHP)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles/style.css">
+<style>
+
+/* ── Base ── */
+*, *::before, *::after { box-sizing: border-box; }
+body {
+  background-color: #F8F5E4;
+  font-family: 'Sarabun', Arial, sans-serif;
+  margin: 0;
+  padding-top: 80px;
+  min-height: 100vh;
+}
+
+.content {
+  padding: 32px 20px 60px;
+  max-width: 860px;
+  margin: auto;
+}
+
+/* ── Header ── */
+.page-header { margin-bottom: 28px; }
+.page-header h1 {
+  font-size: 1.75rem;
+  font-weight: 700;
+  color: #1a3c28;
+  margin: 0 0 6px;
+}
+.page-header p {
+  color: #6b7280;
+  font-size: 0.92rem;
+  margin: 0;
+  line-height: 1.6;
+}
+
+/* ── Progress Bar ── */
+.progress-bar-wrap {
+  background: #e5e7eb;
+  border-radius: 99px;
+  height: 6px;
+  margin-bottom: 6px;
+  overflow: hidden;
+}
+.progress-bar-fill {
+  height: 100%;
+  background: linear-gradient(90deg, #539165, #7ec896);
+  border-radius: 99px;
+  transition: width 0.4s ease;
+}
+.progress-label {
+  font-size: 0.82rem;
+  color: #6b7280;
+  margin-bottom: 20px;
+}
+.progress-label strong { color: #539165; }
+
+/* ── Navigation ── */
+.nav-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 20px;
+}
+.criteria-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: #fff;
+  border: 1.5px solid #d1fae5;
+  border-radius: 99px;
+  padding: 6px 16px;
+  font-size: 0.88rem;
+  color: #1a3c28;
+  box-shadow: 0 1px 4px rgba(83,145,101,0.08);
+}
+.criteria-badge .dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: #539165;
+}
+.nav-buttons { display: flex; gap: 8px; }
+.btn {
+  padding: 9px 20px;
+  border-radius: 8px;
+  border: none;
+  cursor: pointer;
+  font-family: 'Sarabun', Arial, sans-serif;
+  font-size: 0.9rem;
+  font-weight: 600;
+  transition: all 0.2s;
+}
+.btn-ghost {
+  background: #fff;
+  color: #374151;
+  border: 1.5px solid #d1d5db;
+}
+.btn-ghost:hover { background: #f3f4f6; }
+.btn-ghost:disabled { opacity: 0.4; cursor: not-allowed; }
+.btn-primary {
+  background: #539165;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(83,145,101,0.3);
+}
+.btn-primary:hover { background: #3d7050; transform: translateY(-1px); }
+.btn-disabled {
+  background: #d1d5db;
+  color: #9ca3af;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+/* ── Pair Card ── */
+.pair-card {
+  background: #fff;
+  border-radius: 16px;
+  padding: 24px 24px 20px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 12px rgba(0,0,0,0.07);
+  border: 1.5px solid #f0f0e8;
+  transition: box-shadow 0.2s;
+}
+.pair-card:hover { box-shadow: 0 4px 20px rgba(83,145,101,0.12); }
+.pair-card.answered { border-color: #bbf7d0; }
+
+/* ── Names Row ── */
+.names-row {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 18px;
+}
+.course-name-left {
+  text-align: right;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #1d4ed8;
+  line-height: 1.4;
+  cursor: pointer;
+  display: inline-block;
+  border-bottom: 2px dashed #bfdbfe;
+  transition: color 0.15s, border-color 0.15s;
+}
+.course-name-left:hover { color: #1e40af; border-color: #1e40af; }
+
+.course-name-right {
+  text-align: left;
+  font-weight: 700;
+  font-size: 0.95rem;
+  color: #1d4ed8;
+  line-height: 1.4;
+  cursor: pointer;
+  display: inline-block;
+  border-bottom: 2px dashed #bfdbfe;
+  transition: color 0.15s, border-color 0.15s;
+}
+.course-name-right:hover { color: #1e40af; border-color: #1e40af; }
+
+/* hint icon */
+.info-hint {
+  font-size: 0.7rem;
+  color: #93c5fd;
+  margin-left: 4px;
+  vertical-align: middle;
+}
+
+/* ── Course Detail Modal ── */
+.modal-backdrop {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.45);
+  z-index: 2000;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.modal-backdrop.open {
+  display: flex;
+  animation: backdropIn 0.18s ease;
+}
+@keyframes backdropIn { from { opacity:0; } to { opacity:1; } }
+
+.modal-box {
+  background: #fff;
+  border-radius: 20px;
+  padding: 0;
+  width: 100%;
+  max-width: 460px;
+  box-shadow: 0 16px 48px rgba(0,0,0,0.22);
+  overflow: hidden;
+  animation: modalIn 0.2s cubic-bezier(0.34,1.56,0.64,1);
+}
+@keyframes modalIn { from { transform: scale(0.88) translateY(20px); opacity:0; } to { transform: scale(1) translateY(0); opacity:1; } }
+
+.modal-header {
+  background: linear-gradient(135deg, #539165 0%, #3d7050 100%);
+  padding: 20px 24px 16px;
+  position: relative;
+}
+.modal-header h3 {
+  color: #fff;
+  margin: 0;
+  font-size: 1.1rem;
+  font-weight: 700;
+  line-height: 1.4;
+  padding-right: 32px;
+}
+.modal-close {
+  position: absolute;
+  top: 14px; right: 16px;
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: rgba(255,255,255,0.2);
+  border: none;
+  color: #fff;
+  font-size: 1rem;
+  cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+  transition: background 0.15s;
+}
+.modal-close:hover { background: rgba(255,255,255,0.35); }
+
+.modal-body {
+  padding: 20px 24px 24px;
+}
+.modal-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ecfdf5;
+  border: 1px solid #6ee7b7;
+  border-radius: 99px;
+  padding: 4px 12px;
+  font-size: 0.8rem;
+  color: #059669;
+  font-weight: 600;
+  margin-bottom: 14px;
+}
+.modal-field-label {
+  font-size: 0.78rem;
+  color: #9ca3af;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 4px;
+}
+.modal-field-value {
+  font-size: 0.92rem;
+  color: #374151;
+  line-height: 1.6;
+  margin-bottom: 14px;
+  background: #f9fafb;
+  border-radius: 8px;
+  padding: 10px 12px;
+  border: 1px solid #f0f0e8;
+}
+.modal-loading {
+  text-align: center;
+  padding: 32px;
+  color: #9ca3af;
+  font-size: 0.9rem;
+}
+.modal-spinner {
+  width: 28px; height: 28px;
+  border: 3px solid #e5e7eb;
+  border-top-color: #539165;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+  margin: 0 auto 10px;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+.vs-label {
+  text-align: center;
+  font-size: 0.78rem;
+  color: #9ca3af;
+  font-weight: 500;
+  white-space: nowrap;
+  background: #f9fafb;
+  border-radius: 99px;
+  padding: 4px 12px;
+  border: 1px solid #e5e7eb;
+}
+
+/* ── Scale Row ── */
+.scale-row {
+  display: grid;
+  grid-template-columns: repeat(17, 1fr);
+  gap: 4px;
+  align-items: center;
+}
+
+/* ── Labels above scale ── */
+.scale-labels-row {
+  display: grid;
+  grid-template-columns: repeat(17, 1fr);
+  gap: 4px;
+  margin-bottom: 4px;
+}
+.scale-side-label {
+  font-size: 0.65rem;
+  color: #9ca3af;
+  text-align: center;
+}
+.scale-side-label.left-label { color: #2563eb; }
+.scale-side-label.right-label { color: #2563eb; }
+.scale-center-divider {
+  grid-column: 9;
+  text-align: center;
+  font-size: 0.65rem;
+  color: #539165;
+  font-weight: 700;
+}
+
+/* ── Score Buttons ── */
+.score-btn {
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border: 2px solid #d1d5db;
+  color: #6b7280;
+  cursor: pointer;
+  background: #fff;
+  font-size: 0.75rem;
+  font-weight: 600;
+  font-family: 'Sarabun', Arial, sans-serif;
+  transition: all 0.15s;
+  user-select: none;
+  min-width: 0;
+}
+.score-btn:hover {
+  border-color: #539165;
+  color: #539165;
+  transform: scale(1.15);
+  z-index: 1;
+  position: relative;
+}
+
+/* Left side buttons (index 0-7: value > 1 → left course wins) */
+.score-btn.left-side {
+  border-color: #bfdbfe;
+  color: #3b82f6;
+  background: #eff6ff;
+}
+.score-btn.left-side:hover { border-color: #2563eb; color: #2563eb; background: #dbeafe; }
+.score-btn.left-side.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(37,99,235,0.4);
+  transform: scale(1.15);
+}
+
+/* Center button (index 8: value = 1) */
+.score-btn.center-btn {
+  border-color: #6ee7b7;
+  color: #059669;
+  background: #ecfdf5;
+  font-size: 0.85rem;
+}
+.score-btn.center-btn:hover { border-color: #059669; background: #d1fae5; }
+.score-btn.center-btn.active {
+  background: #059669;
+  border-color: #059669;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(5,150,105,0.4);
+  transform: scale(1.15);
+}
+
+/* Right side buttons (index 9-16: value < 1 → right course wins) */
+.score-btn.right-side {
+  border-color: #bfdbfe;
+  color: #3b82f6;
+  background: #eff6ff;
+}
+.score-btn.right-side:hover { border-color: #2563eb; color: #2563eb; background: #dbeafe; }
+.score-btn.right-side.active {
+  background: #2563eb;
+  border-color: #2563eb;
+  color: #fff;
+  box-shadow: 0 2px 8px rgba(37,99,235,0.4);
+  transform: scale(1.15);
+}
+
+/* ── Center Divider Line ── */
+.center-tick {
+  grid-column: 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ── CR Message ── */
+.cr-msg {
+  background: #fef2f2;
+  border: 1.5px solid #fecaca;
+  border-radius: 10px;
+  padding: 12px 16px;
+  color: #dc2626;
+  font-weight: 600;
+  font-size: 0.9rem;
+  margin-top: 16px;
+  display: none;
+}
+
+/* ── Bottom nav ── */
+.bottom-nav {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-top: 28px;
+  padding-top: 20px;
+  border-top: 1px solid #e5e7eb;
+}
+
+/* ── Legend ── */
+.legend {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+  margin-bottom: 20px;
+  font-size: 0.8rem;
+  flex-wrap: wrap;
+}
+.legend-item { display: flex; align-items: center; gap: 6px; color: #6b7280; }
+.legend-dot {
+  width: 10px; height: 10px;
+  border-radius: 50%;
+}
+.legend-dot.blue { background: #2563eb; }
+.legend-dot.green { background: #059669; }
+
+</style>
+</head>
+<body>
+
+<nav class="navbar">
+  <a class="logo-container">
+    <img src="photo/logo_pim.png" alt="Logo" class="logo-image">
+  </a>
+  <div class="menu-container">
+    <button onclick="toggleMenu()" class="hamburger-btn">&#9776;</button>
+    <div id="myDropdown" class="dropdown-content">
+      <a href="home_page.html">หน้าแรก</a>
+      <hr style="margin:0; border:0; border-top:0px solid #eee;">
+      <a href="admin/login.html" class="admin-link">Admin</a>
+    </div>
+  </div>
+</nav>
+
+<div class="content">
+
+  <div class="page-header">
+    <h1>ให้คะแนนหลักสูตรสำหรับแต่ละเกณฑ์</h1>
+    <p>เปรียบเทียบหลักสูตรแบบคู่ต่อคู่ภายใต้แต่ละเกณฑ์ — ระบบจะตรวจสอบความสอดคล้อง (CR) หาก CR ≥ 0.1 จะต้องปรับคะแนนใหม่</p>
+  </div>
+
+  <!-- Progress -->
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progressFill" style="width:0%"></div>
+  </div>
+  <div class="progress-label">
+    เกณฑ์ที่ <strong id="indexPos">0</strong> จาก <strong id="totalCriteria">0</strong>
+  </div>
+
+  <!-- Nav Bar -->
+  <div class="nav-bar">
+    <div class="criteria-badge">
+      <span class="dot"></span>
+      <span id="courseLabel">-</span>
+    </div>
+    <div class="nav-buttons">
+      <button id="prevCourseBtn" class="btn btn-ghost" disabled>← ย้อนกลับ</button>
+      <button id="nextCourseBtn" class="btn btn-disabled" disabled>ถัดไป →</button>
+    </div>
+  </div>
+
+  <!-- Legend -->
+  <div class="legend">
+    <div class="legend-item"><span class="legend-dot blue"></span> ฝั่งซ้ายสำคัญกว่า</div>
+    <div class="legend-item"><span class="legend-dot green"></span> เท่ากัน</div>
+    <div class="legend-item"><span class="legend-dot blue"></span> ฝั่งขวาสำคัญกว่า</div>
+  </div>
+
+  <div id="pairsArea"></div>
+
+  <div id="crInfo" class="cr-msg"></div>
+
+  <div class="bottom-nav">
+    <button id="prevCourseBtnBottom" class="btn btn-ghost">← ย้อนกลับ</button>
+    <button id="nextCourseBtnBottom" class="btn btn-disabled" disabled>ถัดไป →</button>
+  </div>
+
+</div>
+
+<!-- Firebase SDK (v8) -->
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+<script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+<script src="js/firebase.js"></script>
+<script src="js/ahp.js"></script>
+
+<script>
+function generatePairs(list) {
+  const out = [];
+  for (let i=0;i<list.length;i++)
+    for (let j=i+1;j<list.length;j++)
+      out.push([list[i], list[j]]);
+  return out;
+}
+
+const selectedCourses  = JSON.parse(sessionStorage.getItem("selectedCourses")  || "[]");
+const selectedCriteria = JSON.parse(sessionStorage.getItem("selectedCriteria") || "[]");
+
+if (!selectedCourses.length)  { alert("ไม่พบหลักสูตรที่เลือก"); window.location.href = "index.html"; }
+if (!selectedCriteria.length) { alert("ไม่พบเกณฑ์ที่เลือก");    window.location.href = "index.html"; }
+
+let criteriaIndex = 0;
+const totalCriteria = selectedCriteria.length;
+
+const courseNames  = {};
+const criteriaNames = {};
+
+let coursePairwiseByCriteria = JSON.parse(sessionStorage.getItem("coursePairwiseByCriteria") || "{}");
+let coursePriorityVectorsByCriteria = JSON.parse(sessionStorage.getItem("coursePriorityVectorsByCriteria") || "{}");
+
+/* UI refs */
+const courseLabel        = document.getElementById("courseLabel");
+const indexPos           = document.getElementById("indexPos");
+const totalEl            = document.getElementById("totalCriteria");
+const pairsArea          = document.getElementById("pairsArea");
+const prevCourseBtn      = document.getElementById("prevCourseBtn");
+const nextCourseBtn      = document.getElementById("nextCourseBtn");
+const prevCourseBtnBot   = document.getElementById("prevCourseBtnBottom");
+const nextCourseBtnBot   = document.getElementById("nextCourseBtnBottom");
+const crInfo             = document.getElementById("crInfo");
+const progressFill       = document.getElementById("progressFill");
+
+const scaleValues = [9,8,7,6,5,4,3,2,1, 1/2,1/3,1/4,1/5,1/6,1/7,1/8,1/9];
+const scaleLabels = ["9","8","7","6","5","4","3","2","1","2","3","4","5","6","7","8","9"];
+
+function loadNamesAndStart() {
+  let total  = selectedCourses.length + selectedCriteria.length;
+  let loaded = 0;
+  const done = () => { if (++loaded === total) start(); };
+  selectedCourses.forEach(id => {
+    db.ref("courses/"+id).once("value")
+      .then(s => { const v=s.val(); courseNames[id]  = v?.name || id; })
+      .catch(()  => { courseNames[id]  = id; })
+      .finally(done);
+  });
+  selectedCriteria.forEach(id => {
+    db.ref("criteria/"+id).once("value")
+      .then(s => { const v=s.val(); criteriaNames[id] = v?.name || id; })
+      .catch(()  => { criteriaNames[id] = id; })
+      .finally(done);
+  });
+}
+
+function renderPage() {
+  const criteriaId = selectedCriteria[criteriaIndex];
+  courseLabel.textContent = criteriaNames[criteriaId] || criteriaId;
+  indexPos.textContent    = criteriaIndex + 1;
+  progressFill.style.width = ((criteriaIndex + 1) / totalCriteria * 100).toFixed(1) + "%";
+  crInfo.style.display    = "none";
+  crInfo.textContent      = "";
+
+  if (!coursePairwiseByCriteria[criteriaId]) coursePairwiseByCriteria[criteriaId] = {};
+
+  const pairs = generatePairs(selectedCourses);
+  pairsArea.innerHTML = "";
+
+  pairs.forEach(pair => {
+    const key       = pair.join("|");
+    const leftName  = courseNames[pair[0]];
+    const rightName = courseNames[pair[1]];
+    const saved     = coursePairwiseByCriteria[criteriaId][key];
+    const isAnswered = saved !== undefined;
+
+    /* Card */
+    const card = document.createElement("div");
+    card.className = "pair-card" + (isAnswered ? " answered" : "");
+
+    /* Names row */
+    const namesRow = document.createElement("div");
+    namesRow.className = "names-row";
+
+    const leftEl = document.createElement("div");
+    leftEl.className = "course-name-left";
+    leftEl.innerHTML = `${leftName} <span class="info-hint">ℹ</span>`;
+    leftEl.title = "คลิกเพื่อดูรายละเอียด";
+    leftEl.addEventListener("click", () => openCourseModal(pair[0]));
+
+    const vsEl = document.createElement("div");
+    vsEl.className = "vs-label";
+    vsEl.textContent = "สำคัญกว่า";
+
+    const rightEl = document.createElement("div");
+    rightEl.className = "course-name-right";
+    rightEl.innerHTML = `<span class="info-hint">ℹ</span> ${rightName}`;
+    rightEl.title = "คลิกเพื่อดูรายละเอียด";
+    rightEl.addEventListener("click", () => openCourseModal(pair[1]));
+
+    namesRow.appendChild(leftEl);
+    namesRow.appendChild(vsEl);
+    namesRow.appendChild(rightEl);
+
+    /* Scale labels row */
+    const labelsRow = document.createElement("div");
+    labelsRow.className = "scale-labels-row";
+    for (let i = 0; i < 17; i++) {
+      const lbl = document.createElement("div");
+      lbl.className = "scale-side-label";
+      if (i === 0)  { lbl.textContent = "← ซ้าย"; lbl.className += " left-label"; }
+      if (i === 8)  { lbl.textContent = "เท่ากัน"; lbl.className = "scale-side-label scale-center-divider"; }
+      if (i === 16) { lbl.textContent = "ขวา →";  lbl.className += " right-label"; }
+      labelsRow.appendChild(lbl);
+    }
+
+    /* Buttons row */
+    const scaleRow = document.createElement("div");
+    scaleRow.className = "scale-row";
+
+    // BUG FIX: เก็บ index (0-16) แทน float เพื่อหลีกเลี่ยง floating-point precision loss
+    // หลัง JSON.parse จาก sessionStorage ค่า 1/3 อาจกลายเป็น 0.3333333333333333x
+    // ทำให้ Math.abs เปรียบเทียบผิดและ active ค้าง 2 ปุ่ม
+    const savedIdx = (saved !== undefined) ? saved : null; // ตอนนี้ saved คือ index
+
+    scaleValues.forEach((realValue, index) => {
+      const btn = document.createElement("div");
+      const isActive = savedIdx === index;
+
+      let sideClass = index < 8 ? "left-side" : index === 8 ? "center-btn" : "right-side";
+      btn.className = "score-btn " + sideClass + (isActive ? " active" : "");
+      btn.textContent = scaleLabels[index];
+
+      btn.addEventListener("click", () => {
+        // เก็บ index แทน float value
+        coursePairwiseByCriteria[criteriaId][key] = index;
+        renderPage();
+        updateNextState();
+      });
+
+      scaleRow.appendChild(btn);
+    });
+
+    card.appendChild(namesRow);
+    card.appendChild(labelsRow);
+    card.appendChild(scaleRow);
+    pairsArea.appendChild(card);
+  });
+
+  prevCourseBtn.disabled = criteriaIndex === 0;
+  prevCourseBtnBot.disabled = criteriaIndex === 0;
+  updateNextState();
+}
+
+function updateNextState() {
+  const criteriaId = selectedCriteria[criteriaIndex];
+  const pairs      = generatePairs(selectedCourses);
+  const answered   = Object.keys(coursePairwiseByCriteria[criteriaId] || {}).length;
+  const full       = answered === pairs.length;
+
+  [nextCourseBtn, nextCourseBtnBot].forEach(btn => {
+    btn.disabled = !full;
+    btn.className = "btn " + (full ? "btn-primary" : "btn-disabled");
+  });
+}
+
+function handleNext() {
+  const criteriaId = selectedCriteria[criteriaIndex];
+  const scoreMap   = coursePairwiseByCriteria[criteriaId] || {};
+  const m          = selectedCourses.length;
+  const mat        = Array.from({length:m}, () => Array.from({length:m}, () => 1));
+
+  for (let i=0;i<m;i++) {
+    for (let j=i+1;j<m;j++) {
+      const key = selectedCourses[i] + "|" + selectedCourses[j];
+      const idx = scoreMap[key];
+      // BUG FIX: แปลง index กลับเป็น real AHP value
+      // index 0-7  = ซ้ายชนะ (9,8,7,6,5,4,3,2)
+      // index 8    = เท่ากัน (1)
+      // index 9-16 = ขวาชนะ (1/2,1/3,...,1/9)
+      const val = (idx !== undefined) ? scaleValues[idx] : 1;
+      mat[i][j] = val;
+      mat[j][i] = 1 / val;
+    }
+  }
+
+  const ahp = new AHP(mat);
+  const w   = ahp.getPriorityVector();
+  const CR  = ahp.getConsistencyRatio();
+
+  if (CR > 0.1) {
+    crInfo.style.display = "block";
+    crInfo.textContent = `⚠ ค่าความสอดคล้อง CR = ${CR.toFixed(4)} ≥ 0.1 กรุณาปรับคะแนนใหม่ให้สอดคล้องกันมากขึ้น`;
+    crInfo.scrollIntoView({ behavior: "smooth", block: "center" });
+    return;
+  }
+
+  coursePriorityVectorsByCriteria[criteriaId] = w;
+  sessionStorage.setItem("coursePairwiseByCriteria", JSON.stringify(coursePairwiseByCriteria));
+  sessionStorage.setItem("coursePriorityVectorsByCriteria", JSON.stringify(coursePriorityVectorsByCriteria));
+
+  if (criteriaIndex < selectedCriteria.length - 1) {
+    criteriaIndex++;
+    renderPage();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else {
+    window.location.href = "results.html";
+  }
+}
+
+function handlePrev() {
+  if (criteriaIndex > 0) {
+    criteriaIndex--;
+    renderPage();
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  } else {
+    window.history.back();
+  }
+}
+
+nextCourseBtn.addEventListener("click", handleNext);
+nextCourseBtnBot.addEventListener("click", handleNext);
+prevCourseBtn.addEventListener("click", handlePrev);
+prevCourseBtnBot.addEventListener("click", handlePrev);
+
+function start() {
+  if (totalEl) totalEl.textContent = totalCriteria;
+  renderPage();
+}
+
+loadNamesAndStart();
+</script>
+
+<!-- ── Course Detail Modal ── -->
+<div class="modal-backdrop" id="courseModal">
+  <div class="modal-box">
+    <div class="modal-header">
+      <h3 id="modalCourseName">กำลังโหลด...</h3>
+      <button class="modal-close" id="modalCloseBtn">✕</button>
+    </div>
+    <div class="modal-body" id="modalBody">
+      <div class="modal-loading">
+        <div class="modal-spinner"></div>
+        <div>กำลังโหลดข้อมูล...</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ── Modal Logic ── */
+const courseModal   = document.getElementById("courseModal");
+const modalName     = document.getElementById("modalCourseName");
+const modalBody     = document.getElementById("modalBody");
+const modalCloseBtn = document.getElementById("modalCloseBtn");
+
+// cache ข้อมูลหลักสูตรที่เคยดึงมาแล้ว ไม่ต้องยิง Firebase ซ้ำ
+const courseDetailCache = {};
+
+function openCourseModal(courseId) {
+  // show modal immediately with loading state
+  modalName.textContent = courseNames[courseId] || courseId;
+  modalBody.innerHTML = `
+    <div class="modal-loading">
+      <div class="modal-spinner"></div>
+      <div>กำลังโหลดข้อมูล...</div>
+    </div>`;
+  courseModal.classList.add("open");
+  document.body.style.overflow = "hidden";
+
+  // use cache if available
+  if (courseDetailCache[courseId]) {
+    renderModalContent(courseDetailCache[courseId]);
+    return;
+  }
+
+  // fetch from Firebase
+  db.ref("courses/" + courseId).once("value")
+    .then(snap => {
+      const data = snap.val();
+      if (!data) {
+        modalBody.innerHTML = `<p style="color:#9ca3af;text-align:center;padding:24px;">ไม่พบข้อมูลหลักสูตร</p>`;
+        return;
+      }
+      courseDetailCache[courseId] = data;
+      renderModalContent(data);
+    })
+    .catch(() => {
+      modalBody.innerHTML = `<p style="color:#dc2626;text-align:center;padding:24px;">โหลดข้อมูลไม่สำเร็จ</p>`;
+    });
+}
+
+function renderModalContent(data) {
+  let html = "";
+
+  if (data.category) {
+    html += `
+      <div class="modal-badge">
+        <span>🏛</span>
+        <span>${escapeHtml(data.category)}</span>
+      </div>`;
+  }
+
+  html += `
+    <div class="modal-field-label">ชื่อหลักสูตร</div>
+    <div class="modal-field-value">${escapeHtml(data.name || "-")}</div>`;
+
+  if (data.description) {
+    html += `
+      <div class="modal-field-label">รายละเอียด</div>
+      <div class="modal-field-value">${escapeHtml(data.description)}</div>`;
+  } else {
+    html += `
+      <div class="modal-field-label">รายละเอียด</div>
+      <div class="modal-field-value" style="color:#9ca3af;font-style:italic;">ไม่มีคำอธิบาย</div>`;
+  }
+
+  modalBody.innerHTML = html;
+}
+
+// escape HTML to prevent XSS
+function escapeHtml(str) {
+  return String(str)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+function closeModal() {
+  courseModal.classList.remove("open");
+  document.body.style.overflow = "";
+}
+
+modalCloseBtn.addEventListener("click", closeModal);
+
+// close when clicking outside the box
+courseModal.addEventListener("click", e => {
+  if (e.target === courseModal) closeModal();
+});
+
+// close with Escape key
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && courseModal.classList.contains("open")) closeModal();
+});
+</script>
+
+<script src="js/navbar.js"></script>
+</body>
+</html>

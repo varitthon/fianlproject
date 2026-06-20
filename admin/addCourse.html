@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>เพิ่มหลักสูตรใหม่</title>
+    <link rel="stylesheet" href="../styles/style.css">
+    <style>
+        body { font-family: Arial, sans-serif; padding: 20px; max-width: 800px; margin: auto; background-color: #F8F5E4; }
+        .form-box { border: 1px solid #ddd; padding: 20px; border-radius: 10px; background:#fff; box-shadow: 0 4px 12px rgba(0,0,0,0.07); }
+        label { display:block; margin-bottom:4px; font-weight:600; color:#444; }
+        input, textarea, select {
+            width: 100%; padding: 10px; margin-bottom: 14px;
+            border: 1px solid #bbb; border-radius: 6px;
+            box-sizing: border-box; font-size:1rem;
+        }
+        button { padding: 10px 14px; border: none; border-radius: 6px; cursor: pointer; }
+        .btn-primary { background: #539165; color: white; transition: background 0.3s; }
+        .btn-primary:hover { background: #F7C04A; }
+        .btn-ghost { background: #eee; }
+    </style>
+</head>
+<body>
+
+    <h2>เพิ่มหลักสูตรใหม่</h2>
+    <p>กรอกข้อมูลของหลักสูตรที่จะเพิ่ม</p>
+
+    <div class="form-box">
+        <label>ชื่อหลักสูตร <span style="color:red">*</span></label>
+        <input type="text" id="courseName" placeholder="เช่น เทคโนโลยีสารสนเทศ">
+
+        <label>คณะ / หมวดหมู่ <span style="color:red">*</span></label>
+        <input type="text" id="courseCategory" placeholder="เช่น คณะวิทยาการจัดการ">
+
+        <label>คำอธิบายหลักสูตร (ไม่จำเป็น)</label>
+        <textarea id="courseDesc" rows="4" placeholder="คำอธิบายหลักสูตร"></textarea>
+
+        <div style="display:flex;gap:8px;">
+            <button id="saveBtn" class="btn-primary">บันทึกหลักสูตร</button>
+            <!-- BUG FIX: ปุ่มใน <a> tag ถ้ากด submit form อาจเกิด default behavior
+                 แก้โดยใช้ type="button" -->
+            <a href="dashboard.html"><button type="button" class="btn-ghost">กลับหน้า Dashboard</button></a>
+        </div>
+
+        <p id="status" style="margin-top: 12px;"></p>
+    </div>
+
+    <!-- Firebase -->
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.0/firebase-database.js"></script>
+    <script src="../js/firebase.js"></script>
+
+    <script>
+        auth.onAuthStateChanged(user => {
+            if (!user) window.location.href = "login.html";
+        });
+
+        document.getElementById("saveBtn").addEventListener("click", function () {
+            const name = document.getElementById("courseName").value.trim();
+            const cat  = document.getElementById("courseCategory").value.trim();
+            const desc = document.getElementById("courseDesc").value.trim();
+            const status = document.getElementById("status");
+
+            status.textContent = "";
+
+            if (name === "" || cat === "") {
+                status.style.color = "red";
+                status.textContent = "กรุณากรอกชื่อหลักสูตรและคณะ";
+                return;
+            }
+
+            // BUG FIX: disable ปุ่มระหว่าง save เพื่อป้องกันกดซ้ำ
+            this.disabled = true;
+            this.textContent = "กำลังบันทึก...";
+
+            db.ref("courses").push({ name, category: cat, description: desc })
+                .then(() => {
+                    status.style.color = "green";
+                    status.textContent = "เพิ่มหลักสูตรสำเร็จ!";
+                    document.getElementById("courseName").value = "";
+                    document.getElementById("courseCategory").value = "";
+                    document.getElementById("courseDesc").value = "";
+                    setTimeout(() => window.location.href = "courses.html", 800);
+                })
+                .catch(err => {
+                    status.style.color = "red";
+                    status.textContent = "เกิดข้อผิดพลาด: " + err.message;
+                    this.disabled = false;
+                    this.textContent = "บันทึกหลักสูตร";
+                });
+        });
+    </script>
+
+</body>
+</html>

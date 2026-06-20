@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>หน้าหลัก (Home)</title>
+    <link rel="stylesheet" href="styles/style.css">
+</head>
+
+<style>
+    body { background-color: #F8F5E4;font-family: Arial; margin: 0;padding-top: 80px; }
+    body::before {
+        content: "";
+        position: fixed;
+        top: 0; left: 0;
+        width: 100%; height: 100%;
+        z-index: -1;
+        background-image: url('photo/PP.jpg');
+        background-size: cover;
+        background-position: center;
+        background-repeat: no-repeat;
+        opacity: 0.5;
+    }
+    .hero-section { height: 100vh; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; padding-top: 60px; }
+    h1 { color: #113215; margin-bottom: 20px; }
+    p { color: #353535; margin-bottom: 30px; }
+    .cta-button {
+        background-color: #539165;
+        color: rgb(255, 255, 255);
+        padding: 15px 40px;
+        font-size: 18px;
+        border-radius: 50px;
+        transition: transform 0.2s, background-color 0.2s;
+        text-decoration: none;
+        display: inline-block;
+        animation: pulse 1.5s infinite;
+    }
+    .cta-button:hover { background-color: #F7C04A; transform: translateY(-2px); }
+    .cta-button:active { transform: translateY(0); }
+    @keyframes pulse {
+        0% { transform: scale(1); }
+        50% { transform: scale(1.1); }
+        100% { transform: scale(1); }
+    }
+</style>
+
+<body>
+
+    <nav class="navbar">
+        <a class="logo-container">
+            <img src="photo/logo_pim.png" alt="Logo" class="logo-image">
+        </a>
+        <div class="menu-container">
+            <button onclick="toggleMenu()" class="hamburger-btn">&#9776;</button>
+            <div id="myDropdown" class="dropdown-content">
+                <!-- BUG FIX: ชื่อไฟล์เปลี่ยนเป็น home_page.html (ไม่มีช่องว่าง) -->
+                <a href="home_page.html">หน้าแรก</a>
+                <hr style="margin:0; border:0; border-top:0px solid #eee;">
+                <a href="admin/login.html" class="admin-link">Admin</a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="hero-section">
+        <h1>ตัวช่วยตัดสินใจเลือกหลักสูตรPIM</h1>
+        <p> </p>
+        <a href="index.html" class="cta-button">เริ่ม</a>
+    </div>
+
+    <script src="js/navbar.js"></script>
+</body>
+</html>
